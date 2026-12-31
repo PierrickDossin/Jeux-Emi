@@ -781,6 +781,7 @@ dialog > p {
   <button id="bJoueurs">Joueurs</button>
   <button id="bRegles">Règles</button>
   <button id="bTout" aria-pressed="false">Tout voir</button>
+  <button id="bSon" aria-label="Couper les bruitages" aria-pressed="true" title="Activer ou couper les bruitages">Son</button>
   <button id="bPlein" hidden>Plein écran</button>
 </header>
 
@@ -3235,6 +3236,38 @@ var qrcode = (function() {
     return t;
   };
   const $ = (i) => document.getElementById(i), RM = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const AudioContext2 = window.AudioContext || window.webkitAudioContext;
+  let audio2 = null, bruit2 = null, sonActif = true;
+  const contexteAudio2 = () => {
+    if (!sonActif || !AudioContext2) return null;
+    if (!audio2) {
+      audio2 = new AudioContext2();
+      bruit2 = audio2.createBuffer(1, Math.ceil(audio2.sampleRate * 0.1), audio2.sampleRate);
+      const donnees = bruit2.getChannelData(0);
+      for (let i = 0; i < donnees.length; i++) donnees[i] = Math.random() * 2 - 1;
+    }
+    if (audio2.state === "suspended") audio2.resume().catch(() => {});
+    return audio2;
+  };
+  const bruitage = (type) => {
+    const contexte = contexteAudio2();
+    if (!contexte) return;
+    const coups = type === "de" ? [0, 0.11, 0.21, 0.3, 0.38, 0.45] : [0];
+    coups.forEach((delai, i) => {
+      const instant = contexte.currentTime + delai;
+      const source = contexte.createBufferSource(), filtre = contexte.createBiquadFilter(), volume = contexte.createGain();
+      source.buffer = bruit2;
+      filtre.type = "bandpass";
+      filtre.frequency.setValueAtTime(type === "de" ? 850 + i * 120 : 1250, instant);
+      filtre.Q.value = 0.8;
+      volume.gain.setValueAtTime(0.0001, instant);
+      volume.gain.linearRampToValueAtTime(type === "de" ? 0.11 - i * 0.012 : 0.055, instant + 0.004);
+      volume.gain.exponentialRampToValueAtTime(0.0001, instant + 0.05);
+      source.connect(filtre).connect(volume).connect(contexte.destination);
+      source.start(instant);
+      source.stop(instant + 0.055);
+    });
+  };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const XY = [[64, 981], [64, 833], [64, 694], [64, 555], [62, 426], [64, 298], [66, 168], [64, 39], [237, 39], [403, 40], [575, 40], [741, 39], [914, 40], [1097, 39], [1275, 42], [1448, 42], [1593, 39], [1739, 39], [1739, 169], [1739, 298], [1739, 426], [1739, 562], [1739, 694], [1739, 833], [1739, 967], [1572, 967], [1386, 967], [1191, 967], [1007, 967], [818, 967], [650, 967], [464, 967], [298, 967], [298, 833], [298, 699], [298, 555], [298, 412], [298, 268], [464, 273], [636, 268], [807, 273], [973, 268], [1149, 268], [1315, 268], [1484, 268], [1488, 412], [1488, 562], [1299, 562], [1127, 562], [951, 560], [784, 555]];
   const TW = 124, TH = 115, BUT = 50;
@@ -3404,6 +3437,7 @@ var qrcode = (function() {
   let DM = 3;
   async function va(i, k, ms, arc) {
     const v = V[i], a = { x: v.x, y: v.y }, b = mid(k), c = { ...cam }, moi = ++vol;
+    bruitage("case");
     v.m = true;
     const d = { ...borne(b.x, b.y, zRepos()), f: 0, ...marges() };
     await tween(ms, (u) => {
@@ -3445,6 +3479,7 @@ var qrcode = (function() {
   $("plus").onclick = ajoute2;
   $("start").onclick = () => {
     if (!S.p.length || busy) return;
+    contexteAudio2();
     S.on = true;
     S.tn = (S.tn || 0) + 1;
     panneau = false;
@@ -3452,6 +3487,13 @@ var qrcode = (function() {
     save();
     ui2();
     vole2(maison(), 900);
+  };
+  $("bSon").disabled = !AudioContext2;
+  $("bSon").onclick = () => {
+    sonActif = !sonActif;
+    $("bSon").setAttribute("aria-pressed", String(sonActif));
+    $("bSon").setAttribute("aria-label", sonActif ? "Couper les bruitages" : "Activer les bruitages");
+    if (sonActif) contexteAudio2();
   };
   $("neuf").onclick = () => {
     if (!S.p.length || busy) return;
@@ -3487,6 +3529,7 @@ var qrcode = (function() {
   }
   async function lance() {
     if (busy || panneau || S.ph !== "roll") return;
+    bruitage("de");
     busy = true;
     U = photo();
     S.tn = (S.tn || 0) + 1;
