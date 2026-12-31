@@ -2748,7 +2748,7 @@ var qrcode = (function() {
       const [a, b] = XY[cam.i], im = tuile(cam.i);
       cx.fillStyle = `rgba(109,13,20,${0.85 * f})`;
       cx.fillRect(sx(a + 4), sy(b + 4), 123 * z, 114 * z);
-      if (im.ok) cx.drawImage(im, 34, 34, 732, 678, sx(a + 0.5), sy(b + 0.5), 122.5 * z, 113.5 * z);
+      if (im.ok) cx.drawImage(im, sx(a), sy(b), TW * z, TH * z);
       else if (board.ok) cx.drawImage(board, a * 2, b * 2, TW * 2, TH * 2, sx(a), sy(b), TW * z, TH * z);
     }
     const h = clamp(58 * z, 34, 96), w = h * 0.8, ordre = V.map((_, i) => i).sort((a, b) => (a === S.t) - (b === S.t));
