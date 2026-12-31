@@ -3268,6 +3268,57 @@ var qrcode = (function() {
       source.stop(instant + 0.055);
     });
   };
+  const sonsCases = {
+    depart: "depart", blondes: "fete", fondpre: "verres", sauve: "coeur", finis: "boisson",
+    selfie: "photo", blind: "musique", safe: "doux", culsec: "boisson", g3: "boisson",
+    opus: "histoire", biere: "musique", saufmoi: "malice", vieux: "horloge", eau: "eau",
+    jamais: "mystere", fondg: "fete", deviner: "question", jeune: "doux", girls: "fete",
+    nbex: "compte", brunes: "fete", couple: "coeur", gene: "mystere", ex: "message",
+    dernier: "alerte", animal: "animal", retour: "retour", invente: "magie", jeux: "jeu",
+    celib: "boisson", action: "alerte", boys: "fete", lasso: "lasso", pifpaf: "pifpaf",
+    doigt: "pop", vote: "compte", boobies: "doux", recule: "retour", lunettes: "photo",
+    g5: "boisson", arrivee: "victoire"
+  };
+  const motifsSon = {
+    depart: [523, 659, 784], fete: [587, 740, 880], verres: [988, 784],
+    coeur: [392, 523], boisson: [660, 494, 392], photo: [1318, 988],
+    musique: [523, 659, 784, 1047], doux: [659, 880], histoire: [392, 494, 587],
+    malice: [740, 587, 740], horloge: [880, 660, 880], eau: [392, 523, 659],
+    mystere: [587, 554, 440], question: [440, 587, 784], compte: [523, 659, 523],
+    message: [880, 1175], alerte: [784, 784, 587], animal: [1047, 1318, 1047],
+    retour: [784, 587, 440], magie: [659, 880, 1175], jeu: [784, 988, 784],
+    lasso: [587, 440, 587], pifpaf: [988, 784], pop: [1175], victoire: [523, 659, 784, 1047]
+  };
+  const sonCase = (caseId) => {
+    const contexte = contexteAudio2();
+    const notes = motifsSon[sonsCases[caseId]];
+    if (!contexte || !notes) return;
+    const debut = contexte.currentTime, onde = caseId === "eau" ? "sine" : "triangle";
+    if (caseId === "eau") {
+      const source = contexte.createBufferSource(), filtre = contexte.createBiquadFilter(), volume = contexte.createGain();
+      source.buffer = bruit2;
+      filtre.type = "lowpass";
+      filtre.frequency.setValueAtTime(520, debut);
+      volume.gain.setValueAtTime(0.0001, debut);
+      volume.gain.linearRampToValueAtTime(0.025, debut + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.0001, debut + 0.09);
+      source.connect(filtre).connect(volume).connect(contexte.destination);
+      source.start(debut);
+      source.stop(debut + 0.1);
+    }
+    notes.forEach((frequence, i) => {
+      const oscillateur = contexte.createOscillator(), volume = contexte.createGain();
+      const instant = debut + i * (notes.length > 3 ? 0.12 : 0.075), duree = caseId === "arrivee" ? 0.24 : 0.15;
+      oscillateur.type = onde;
+      oscillateur.frequency.setValueAtTime(frequence, instant);
+      volume.gain.setValueAtTime(0.0001, instant);
+      volume.gain.linearRampToValueAtTime(0.045, instant + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.0001, instant + duree);
+      oscillateur.connect(volume).connect(contexte.destination);
+      oscillateur.start(instant);
+      oscillateur.stop(instant + duree + 0.01);
+    });
+  };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const XY = [[64, 981], [64, 833], [64, 694], [64, 555], [62, 426], [64, 298], [66, 168], [64, 39], [237, 39], [403, 40], [575, 40], [741, 39], [914, 40], [1097, 39], [1275, 42], [1448, 42], [1593, 39], [1739, 39], [1739, 169], [1739, 298], [1739, 426], [1739, 562], [1739, 694], [1739, 833], [1739, 967], [1572, 967], [1386, 967], [1191, 967], [1007, 967], [818, 967], [650, 967], [464, 967], [298, 967], [298, 833], [298, 699], [298, 555], [298, 412], [298, 268], [464, 273], [636, 268], [807, 273], [973, 268], [1149, 268], [1315, 268], [1484, 268], [1488, 412], [1488, 562], [1299, 562], [1127, 562], [951, 560], [784, 555]];
   const TW = 124, TH = 115, BUT = 50;
@@ -3515,6 +3566,7 @@ var qrcode = (function() {
   async function zoom() {
     ui2("card");
     vise = -1;
+    sonCase(CASES[cur().k]);
     await vole2(vCase, 850);
     if (CASES[cur().k] === "arrivee") {
       const c = ["#c8102e", "#b23433", "#ff4fa0", "#6d0d14", "#ffc72c"];
